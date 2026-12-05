@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "Retr0Plus95" } ],
+        "Category": "System Information",
+        "Description": "Sensors, fans at their real speed, Spotify, television, your home network and small controls: one editable grid of tiles, or one of them alone",
+        "Icon": "utilities-system-monitor",
+        "Id": "se.retr0plus.makerforge.widgets",
+        "License": "MIT",
+        "Name": "Maker Forge Widgets",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

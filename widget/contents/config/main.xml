@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="layout" type="String"><default></default></entry>
+    <entry name="showRadio" type="Bool"><default>true</default></entry>
+    <entry name="showLyrics" type="Bool"><default>true</default></entry>
+    <entry name="showCats" type="Bool"><default>true</default></entry>
+    <entry name="catCount" type="Int"><default>10</default><min>1</min><max>24</max></entry>
+    <entry name="catSize" type="Int"><default>56</default><min>24</min><max>96</max></entry>
+    <entry name="only" type="String"><default></default></entry>
+    <entry name="rows" type="Int"><default>0</default><min>0</min><max>8</max></entry>
+    <entry name="columns" type="Int"><default>0</default><min>0</min><max>16</max></entry>
+    <entry name="radioH" type="Int"><default>0</default><min>0</min><max>1000</max></entry>
+    <entry name="lyricsH" type="Int"><default>0</default><min>0</min><max>1000</max></entry>
+    <entry name="pins" type="String"><default>cpu.temp</default></entry>
+    <entry name="showControls" type="Bool"><default>true</default></entry>
+    <entry name="tvOn" type="Bool"><default>true</default></entry>
+    <entry name="tvWhole" type="Bool"><default>false</default></entry>
+    <entry name="tvView" type="String"><default></default></entry>
+    <entry name="tv2On" type="Bool"><default>true</default></entry>
+    <entry name="tv2Whole" type="Bool"><default>false</default></entry>
+    <entry name="tv2View" type="String"><default></default></entry>
+    <entry name="tv3On" type="Bool"><default>true</default></entry>
+    <entry name="tv3Whole" type="Bool"><default>false</default></entry>
+    <entry name="tv3View" type="String"><default></default></entry>
+    <entry name="tv4On" type="Bool"><default>true</default></entry>
+    <entry name="tv4Whole" type="Bool"><default>false</default></entry>
+    <entry name="tv4View" type="String"><default></default></entry>
+    <entry name="fanMotion" type="Int"><default>0</default><min>0</min><max>2</max></entry>
+  </group>
+</kcfg>
