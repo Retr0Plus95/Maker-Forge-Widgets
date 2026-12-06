@@ -7,7 +7,7 @@
     <entry name="showRadio" type="Bool"><default>true</default></entry>
     <entry name="showLyrics" type="Bool"><default>true</default></entry>
     <entry name="showCats" type="Bool"><default>true</default></entry>
-    <entry name="catCount" type="Int"><default>10</default><min>1</min><max>24</max></entry>
+    <entry name="catCount" type="Int"><default>4</default><min>1</min><max>4</max></entry>
     <entry name="catSize" type="Int"><default>56</default><min>24</min><max>96</max></entry>
     <entry name="only" type="String"><default></default></entry>
     <entry name="rows" type="Int"><default>0</default><min>0</min><max>8</max></entry>

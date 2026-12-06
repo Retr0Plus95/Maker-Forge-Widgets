@@ -37,7 +37,7 @@ KCM.SimpleKCM {
                        textFromValue: (v) => v ? String(v) : "auto"; valueFromText: (t) => parseInt(t) || 0 }
         QQC2.CheckBox { id: controls; Kirigami.FormData.label: "Controls:"; text: "Sound, brightness and buttons along the bottom" }
         QQC2.CheckBox { id: catsOn; text: "Cats on the tiles" }
-        QQC2.SpinBox { id: catCount; enabled: catsOn.checked; Kirigami.FormData.label: "How many cats:"; from: 1; to: 24 }
+        QQC2.SpinBox { id: catCount; enabled: catsOn.checked; Kirigami.FormData.label: "How many cats:"; from: 1; to: 4 }
         QQC2.SpinBox { id: catSize; enabled: catsOn.checked; Kirigami.FormData.label: "Their size:"; from: 24; to: 96; stepSize: 8 }
         QQC2.CheckBox { id: radioRow; text: "Spotify radio row" }
         QQC2.CheckBox { id: lyricsRow; enabled: radioRow.checked; text: "Two lines of lyrics on it (the song's artist, title and length go to lrclib.net)" }

@@ -13,10 +13,25 @@ Item {
     readonly property var wide: ledges.filter(o => o.x1 - o.x0 > size * 0.8)
     property int beat: 0                  // one clock for all of them: the bar is drawn once a step, not once a cat
     signal cheer()
+    // awake while you hover over the bar, for 30 s after something happens (a quest, a click, the start) and while
+    // something is too hot; asleep otherwise: no steps, so Plasma doesn't redraw the bar 14 times a second all day
+    property bool lively: true
+    property bool airborne: false         // a cat mid-jump finishes it before they settle
+    readonly property bool awake: lively || alarm || hover.hovered
+    function wake() { lively = true; nap.restart() }
+    onCheer: wake()
+    Timer { id: nap; interval: 30000; running: true; onTriggered: cats.lively = false }
+    HoverHandler { id: hover; onHoveredChanged: if (hovered) cats.wake() }
     Timer {
         interval: 70; repeat: true
-        running: cats.visible && cats.kinds.length > 0 && !cats.rest && !cats.still
-        onTriggered: { cats.beat += 1; for (let i = 0; i < herd.count; i++) { const c = herd.itemAt(i); if (c) c.due() } }
+        running: cats.visible && cats.kinds.length > 0 && !cats.rest && !cats.still && (cats.awake || cats.airborne)
+        onTriggered: {
+            cats.beat += 1
+            let up = false
+            for (let i = 0; i < herd.count; i++) { const c = herd.itemAt(i); if (c) { c.due(); up = up || !!c.hop } }
+            cats.airborne = up
+            if (!cats.awake && !up) for (let i = 0; i < herd.count; i++) { const c = herd.itemAt(i); if (c) c.settle() }
+        }
     }
 
     // the ledges a cat at x, on ledge l, can jump to
@@ -69,6 +84,7 @@ Item {
             Connections { target: cats; function onLedgesChanged() { if (!cat.hop || !cats.ledges.some(o => o.x0 === cat.hop.to.x0 && o.y === cat.hop.to.y)) cat.land() } function onCheer() { cat.happy() } }
             Component.onCompleted: land()
             function happy() { if (!hop) { mode = "happy"; stay = 10 } }
+            function settle() { if (!hop) { if (mode === "sleep") frame = "6"; else { mode = "sit"; frame = "s0" } } }
             function jump() {
                 const there = on ? cats.reach(fx, on) : []
                 if (!there.length) { mode = "walk"; stay = 20; return }
@@ -124,7 +140,7 @@ Item {
                 const every = hop ? 1 : mode === "sleep" || mode === "sit" ? 6 : 2
                 if (cats.beat % every === 0) step()
             }
-            MouseArea { anchors { fill: parent; margins: parent.width * 0.18 } cursorShape: Qt.PointingHandCursor; onClicked: cat.happy() }
+            MouseArea { anchors { fill: parent; margins: parent.width * 0.18 } cursorShape: Qt.PointingHandCursor; onClicked: { cats.wake(); cat.happy() } }
         }
     }
 }

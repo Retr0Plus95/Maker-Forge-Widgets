@@ -33,9 +33,19 @@ Item {
         const s = l < l1 ? [c, b, l1 ? l / l1 : 0] : [b, p, l2 ? (l - l1) / l2 : 0]
         return { x: s[0].x + (s[1].x - s[0].x) * s[2], y: s[0].y + (s[1].y - s[0].y) * s[2] }
     }
-    onDevicesChanged: traces.requestPaint()
+    // the pulses move while you look (hover) and for 20 s after the network changed; still otherwise (Plasma redraws less)
+    property bool lively: true
+    property string seen: ""
+    function wake() { lively = true; nap.restart() }
+    Timer { id: nap; interval: 20000; running: true; onTriggered: map.lively = false }
+    HoverHandler { id: hover; onHoveredChanged: if (hovered) map.wake() }
+    onDevicesChanged: {
+        traces.requestPaint()
+        const now = JSON.stringify(devices.map(d => [d.key, d.here, d.level]))
+        if (now !== seen) { seen = now; wake() }
+    }
 
-    Timer { interval: 100; repeat: true; running: map.live && map.visible; onTriggered: map.step = (map.step + 1) % 4800 }
+    Timer { interval: 100; repeat: true; running: map.live && map.visible && (map.lively || hover.hovered); onTriggered: map.step = (map.step + 1) % 4800 }
 
     Canvas {
         id: traces

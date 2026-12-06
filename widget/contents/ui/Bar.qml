@@ -186,13 +186,13 @@ Item {
     property string hushedAt: ""
     readonly property bool warns: ready && sensors.fresh && (heatLevel !== "ok" || guard.held)
                                   && !(sensors.tick >= 0 && hushedAt === heatLevel && Date.now() < hushed)
-    // the cats your level brought, then the neighbours; more than there are kinds: kittens
+    // the cats your level brought, then the neighbours (four at most)
     readonly property string herdOf: JSON.stringify(d.cats || [])
     readonly property var herd: {
         const all = JSON.parse(herdOf).concat([["snow", "Snow"], ["misty", "Misty"], ["cream", "Biscuit"], ["socks", "Socks"], ["cocoa", "Cocoa"], ["sable", "Sable"]]
                                               .map(c => ({ kind: c[0], name: c[1] })))
         const out = []
-        for (let i = 0; i < config.catCount; i++) out.push(Object.assign({}, all[i % all.length], { kitten: i >= all.length }))
+        for (let i = 0; i < Math.min(config.catCount, 4); i++)      // four at most: each one costs redraws out.push(Object.assign({}, all[i % all.length], { kitten: i >= all.length }))
         return out
     }
     function hotness(t) {                      // a temperature against its own limit
