@@ -167,9 +167,13 @@ Item {
     property real clock: 0                     // one clock for every fan: they all turn in the same picture
     Timer {
         interval: 42; repeat: true
-        running: bar.fansTurn && bar.visible && (bar.d.fans || []).length > 0
+        running: bar.fansTurn && bar.visible && (bar.d.fans || []).length > 0 && (bar.fansLively || barHover.hovered)
         onTriggered: bar.clock = Date.now()
     }
+    // the fans turn while you hover over the bar and for 30 s after it starts; still otherwise (Plasma redraws less)
+    property bool fansLively: true
+    Timer { id: fanNap; interval: 30000; running: true; onTriggered: bar.fansLively = false }
+    HoverHandler { id: barHover; onHoveredChanged: if (hovered) { bar.fansLively = true; fanNap.restart() } }
     readonly property bool fansTurn: config.fanMotion !== 2 && !sensors.locked
 
     function size(n, per) {                    // 1536 → "1.5 KB"
