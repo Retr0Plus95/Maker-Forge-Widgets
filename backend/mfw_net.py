@@ -447,7 +447,46 @@ def show():
         print(f"    {time.strftime('%d %b %H:%M', time.localtime(e['t']))}  {e['text']}")
 
 
+def kira(a):
+    """With Kira installed her watchdog does the looking (forgecore/tools/net) and this tile is its quick view: the same
+    buttons, sent to her as base64 JSON. Returns an exit code, or None when this command stays here."""
+    root = mfw_base.kira_dir()
+    if not root or not a:
+        return None
+    cmd, rest = a[0], a[1:]
+    macs = [x for x in rest if re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", x)]
+    body = {"home": {"do": "home"}, "ok": {"do": "ok"}, "wake": {"do": "wake"}, "forget": {"do": "forget"},
+            "scan": {"do": "scan", "profile": "normal"}}.get(cmd)
+    if cmd == "name64" and len(rest) == 2:
+        body = {"do": "name", "name": base64.b64decode(rest[1], validate=True).decode("utf-8", "replace")}
+    if cmd == "look":
+        args = ["look"]
+    elif body is not None:
+        if macs:
+            body["key"] = macs[0]
+        args = ["act", base64.b64encode(json.dumps(body).encode()).decode()]
+    else:
+        return None
+    r = subprocess.run([sys.executable, "-m", "forgecore.tools.net", *args], cwd=root, capture_output=True, text=True,
+                       errors="replace", timeout=60, stdin=subprocess.DEVNULL)
+    if r.returncode:
+        print((r.stderr or "Kira's watchdog didn't answer").strip()[-200:], file=sys.stderr)
+        return r.returncode
+    if cmd == "look":
+        print(r.stdout.strip())
+    else:
+        try:
+            got = json.loads(r.stdout)
+            print("started in Kira" if got.get("job") else got.get("said") or "done")
+        except ValueError:
+            print("done")
+    return 0
+
+
 def main(a):
+    handed = kira(a)
+    if handed is not None:
+        return handed
     cmd, rest = (a[0] if a else "list"), a[1:]
     ips = [x for x in rest if not x.startswith("-")]
     if cmd == "list":

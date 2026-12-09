@@ -45,6 +45,11 @@ No root needed.
 - a desktop notice when a new device joins or a new port opens
 - open ports, with a warning for risky ones (Telnet, ADB, Docker, Redis…), and whether this PC's firewall runs
 
+**With Kira installed** (AiKonsole v2) the tile is the quick view of Kira's *Network watch*: she does the watching all the
+time (internet health and outages, changed SSH keys, router impersonation, Wi-Fi look-alikes, uptime checks, lockdown,
+weakness checks with nmap, Nuclei and Metasploit…) and the tile shows her map, the internet's health and the worst
+findings; the 🖧 button opens her page. Without Kira (or with `MFW_STANDALONE=1`) the tile does its own looking as before.
+
 ## Light on the PC
 
 One small helper reads every sensor every 2 s into one file in memory and ends by itself when no widget is

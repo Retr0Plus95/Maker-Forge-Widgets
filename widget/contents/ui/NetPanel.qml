@@ -1,5 +1,5 @@
-// The home network tile: the map, the picked device and what happened. mfw_net.py does all the looking; this only
-// shows what it says. Names come from devices on the network: plain text everywhere. Light: one look every 30 s
+// The home network tile: the map, the picked device and what happened. mfw_net.py does all the looking (or hands it
+// to Kira's network watchdog when Kira is installed: then this is its quick view); this only shows what it says. Names come from devices on the network: plain text everywhere. Light: one look every 30 s
 // while the tile is seen and the screen is open, nothing at all otherwise.
 import QtQuick
 import QtQuick.Layouts
@@ -99,11 +99,25 @@ Item {
                     onToggled: root.showLog = checked
                     PlasmaComponents.ToolTip { text: "What happened lately" }
                 }
+                PlasmaComponents.ToolButton {             // with Kira: her Network watch page (map, checks, tools, settings)
+                    visible: !!root.now.kira
+                    icon.name: "network-workgroup"
+                    onClicked: Qt.openUrlExternally(root.now.kira)
+                    PlasmaComponents.ToolTip { text: "Open Network watch in Kira: checks, tools, uptime, settings" }
+                }
                 PlasmaComponents.Button {
                     text: root.busy ? "Busy…" : root.now.home ? "Scan" : "This is my network"
                     enabled: !root.busy
                     onClicked: root.run(root.now.home ? "scan" : "home")
                 }
+            }
+            Text {                                   // with Kira: the internet's health and lockdown, in one line
+                visible: !!root.now.internet
+                Layout.fillWidth: true
+                text: root.now.internet ? "internet: " + root.now.internet.said + (root.now.locked ? "  ·  LOCKDOWN on" : "") : ""
+                textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: 11
+                color: !root.now.internet ? "#b8a6d6" : root.now.internet.state === "bad" ? "#ff8a80"
+                       : root.now.internet.state === "warn" ? "#ffb55c" : "#8fd18f"
             }
             NetMap {
                 visible: !root.showLog

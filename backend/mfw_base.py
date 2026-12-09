@@ -42,6 +42,16 @@ def aikonsole_dir():
     return None
 
 
+def kira_dir():
+    """Kira's folder when her network watchdog is there (forgecore/tools/net), or None. MFW_KIRA wins; MFW_STANDALONE=1: never."""
+    if os.environ.get("MFW_STANDALONE") == "1":
+        return None
+    for d in (os.environ.get("MFW_KIRA"), os.path.join(HOME, "Projects/AiKonsole-v2"), os.path.join(HOME, "Projects/Maker-Forge-Console")):
+        if d and os.path.isfile(os.path.join(d, "forgecore", "tools", "net", "__init__.py")):
+            return d
+    return None
+
+
 def link():
     """Put AiKonsole on the import path (after our own folder, so our copies win). True when it is there."""
     d = aikonsole_dir()
