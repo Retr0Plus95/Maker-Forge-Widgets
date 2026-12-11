@@ -22,7 +22,11 @@ Item {
     property real cy: 0.5
     readonly property bool browser: /firefox|librewolf|chrom|brave|vivaldi|opera|edge|zen|floorp|waterfox|falkon/i.test(entry)
     property string window_: ""
-    readonly property bool showing: (live || pinned !== "") && window_ !== "" && request.nodeId > 0
+    // A window fills a screen (a game, a film): the mirror rests and the still picture stands in. A mirror is a video
+    // stream through KWin and PipeWire, paid for every frame by both; with a game up it only takes from the game.
+    property bool covered: false
+    readonly property bool streaming: (live || pinned !== "") && !covered
+    readonly property bool showing: streaming && window_ !== "" && request.nodeId > 0
     clip: true
 
     function score(appId, name) {        // a minimised window counts: KWin keeps drawing one that is mirrored
@@ -44,13 +48,15 @@ Item {
         return browser && !anyTab ? 0 : 1
     }
     function choose() {
-        let best = 0, id = "", all = []
+        let best = 0, id = "", all = [], full = false
         for (let i = 0; i < windows.count; i++) {
             const w = windows.objectAt(i)
             if (!w || !w.id_) continue
+            if (w.full) full = true
             if (w.shows) all.push({ id: w.id_, title: w.name_, app: w.app_, n: i })
             if (w.points > best) { best = w.points; id = w.id_ }
         }
+        if (full !== covered) covered = full
         if (all.map(o => o.id + o.title).join() !== list.map(o => o.id + o.title).join()) list = all
         if (pinned) id = all.some(o => o.id === pinned) ? pinned : ""
         if (id !== window_) window_ = id
@@ -65,6 +71,8 @@ Item {
             readonly property int points: id_ ? screen.score(model.AppId, model.display) : 0
             readonly property string name_: model.display || ""
             readonly property string app_: (model.AppId || "").toLowerCase()
+            readonly property bool full: model.IsFullScreen === true && model.IsMinimized !== true
+            onFullChanged: later.restart()
             readonly property bool shows: /firefox|librewolf|chrom|brave|vivaldi|opera|edge|zen|floorp|waterfox|falkon|mpv|vlc|haruna|obs|dragon|celluloid|smplayer|kodi|jellyfin|freetube|stremio/i.test(model.AppId || "")
             onName_Changed: later.restart()
             onPointsChanged: later.restart()
@@ -82,7 +90,7 @@ Item {
         if (o) tasks.requestActivate(tasks.makeModelIndex(o.n))
     }
 
-    TaskManager.ScreencastingRequest { id: request; uuid: screen.live || screen.pinned ? screen.window_ : "" }
+    TaskManager.ScreencastingRequest { id: request; uuid: screen.streaming ? screen.window_ : "" }
     PipeWire.PipeWireSourceItem {
         id: stream
         nodeId: request.nodeId

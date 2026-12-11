@@ -30,6 +30,7 @@ Rectangle {
     readonly property bool power: config[set + "On"]
     readonly property bool lit: power && (there || !!pin)
     readonly property bool picture: lit && !!film.item && film.item.showing
+    readonly property bool resting: lit && !!film.item && film.item.covered     // a game or film fills a screen: no mirror
     readonly property color silk: "#f0e6ff"
     readonly property color silkDim: "#b7a6cf"
     property bool anyTab: false
@@ -137,7 +138,7 @@ Rectangle {
                 visible: tv.lit && !tv.picture
                 asynchronous: !tv.printer     // a new frame replaces the old one without a dark moment
                 fillMode: Image.PreserveAspectCrop
-                source: tv.lit && !tv.picture && !tv.pin ? tv.m.art || "" : ""
+                source: tv.lit && !tv.picture && (!tv.pin || tv.resting) ? tv.m.art || "" : ""
                 sourceSize: Qt.size(480, 270)
                 cache: false
             }
@@ -181,10 +182,10 @@ Rectangle {
                 style: Text.Outline
                 styleColor: "black"
                 width: parent.width - 16
-                visible: !tv.lit || (!tv.picture && (tv.pin || !tv.m.art))
+                visible: !tv.lit || (!tv.picture && ((tv.pin && !tv.resting) || !tv.m.art))
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: !tv.power ? "" : tv.printer && tv.m.progress ? "TUNING…" : "NO SIGNAL"
+                text: !tv.power ? "" : tv.printer && tv.m.progress ? "TUNING…" : tv.resting ? "RESTING" : "NO SIGNAL"
                 color: "#8fe0b0"
                 font.family: "monospace"
                 font.bold: true
@@ -227,7 +228,7 @@ Rectangle {
             }
             Text {                             // why the picture stands still
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
-                visible: tv.lit && !tv.pin && !tv.picture && !!tv.m.playing && !!film.item && film.item.browser && parent.height > 70
+                visible: tv.lit && !tv.pin && !tv.picture && !tv.resting && !!tv.m.playing && !!film.item && film.item.browser && parent.height > 70
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 text: "The tab is in the back, where browsers draw nothing. Give it a window of its own, or click here to show the browser anyway"
