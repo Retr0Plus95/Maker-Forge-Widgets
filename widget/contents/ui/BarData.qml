@@ -10,7 +10,9 @@ Item {
     readonly property int keep: 60             // two minutes of history
     property var now: ({})
     property bool fresh: false
-    property bool locked: false
+    property bool pcLocked: false             // the PC is locked (the helper says so)
+    property bool away: false                 // the widget has no screen: its monitor is off or unplugged
+    readonly property bool locked: pcLocked || away     // everything that moves or streams rests on this
     property string said: ""                   // what the last button did, or why not
     property var hist: ({ cpu: [], gpu: [], mem: [], down: [], up: [], read: [], write: [], cput: [], gput: [] })
     property var pins: []                      // ids of the sensors in the free slots; their history is kept too
@@ -48,7 +50,7 @@ Item {
     }
     function take(d) {
         now = d
-        locked = !!d.locked
+        pcLocked = !!d.locked
         if (locked || !d.cpu)
             return
         hist = { cpu: push(hist.cpu, d.cpu.util), gpu: push(hist.gpu, d.gpu ? d.gpu.util : 0),

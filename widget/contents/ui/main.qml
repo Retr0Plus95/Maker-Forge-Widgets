@@ -10,7 +10,11 @@ PlasmoidItem {
     id: root
 
     readonly property bool onDesktop: Plasmoid.formFactor === PlasmaCore.Types.Planar
-    BarData { id: readings }
+    // No window, or a hidden one: the monitor under this desktop is off (a DisplayPort monitor switched off is
+    // unplugged as far as Plasma knows). Nothing is seen, so nothing runs: above all the TVs' video mirrors,
+    // which kept streaming onto the missing screen (2026-12-12: ~40 % of a core in plasmashell).
+    readonly property bool shown: Window.window !== null && Window.visibility !== Window.Hidden
+    BarData { id: readings; away: !root.shown }
     readonly property bool wantsTodo: "@MFW_TODO@" !== "" && (Plasmoid.configuration.only === "todo"
                                       || (!Plasmoid.configuration.only && /(^|,)todo:/.test(Plasmoid.configuration.layout)))
     TodoStore { id: tasks; onDesktop: root.onDesktop; expanded: root.expanded; active: root.wantsTodo }
