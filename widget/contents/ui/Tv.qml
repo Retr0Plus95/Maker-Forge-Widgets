@@ -54,6 +54,9 @@ Rectangle {
         if (next[0] === "player") picked = next[1] === "mtv" && mtv ? "" : next[1]      // the only channel: turning leaves it
         config[set + "Mtv"] = picked === "mtv" && !turned
     }
+    // The music channel frames the video itself: one turn of the wheel by accident left Spotify's panel in the picture for good
+    // (2026-12-20). By hand only when you said "always Spotify's picture".
+    readonly property bool byHand: lit && !waves && (!mtv || show === "picture")
     function view(z, x, y) { config[viewKey] = z <= 1 ? "" : [z.toFixed(3), x.toFixed(3), y.toFixed(3)].join(",") }
     // Spotify's videos play at the top of the panel on its window's right side: look there until you choose another place
     readonly property var eye: { const a = (config[viewKey] || "").split(",").map(Number); return a.length === 3 && a[0] >= 1 && a[0] <= 8 ? a : mtv ? [4.7, 0.886, 0.265] : [1, 0.5, 0.5] }
@@ -197,7 +200,7 @@ Rectangle {
                     item.live = Qt.binding(() => tv.lit && !tv.printer && !!tv.m.playing)
                     item.pinned = Qt.binding(() => tv.pin)
                     item.fill = Qt.binding(() => tv.fill)
-                    item.corner = Qt.binding(() => tv.mtv && !tv.config[tv.viewKey])
+                    item.corner = Qt.binding(() => tv.mtv && !(tv.byHand && tv.config[tv.viewKey]))
                     item.zoom = Qt.binding(() => tv.eye[0])
                     item.cx = Qt.binding(() => tv.eye[1])
                     item.cy = Qt.binding(() => tv.eye[2])
@@ -275,7 +278,7 @@ Rectangle {
                 MouseArea { id: markMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: tv.config[tv.set + "MtvShow"] = { "": "waves", waves: "picture", picture: "" }[tv.show] }
                 PlasmaComponents.ToolTip.visible: markMouse.containsMouse
-                PlasmaComponents.ToolTip.text: tv.show === "waves" ? "Always waves. Click: always Spotify's picture" : tv.show === "picture" ? "Always Spotify's picture. Click: by itself"
+                PlasmaComponents.ToolTip.text: tv.show === "waves" ? "Always waves. Click: always Spotify's picture" : tv.show === "picture" ? "Always Spotify's picture: wheel and drag frame it, double click resets. Click here: by itself"
                                                : "The video when there is one, else waves. Click: always waves"
             }
             HoverHandler { id: tubeHover }
@@ -296,16 +299,16 @@ Rectangle {
                 property real py: 0
                 property var from: [1, 0.5, 0.5]
                 enabled: tv.lit
-                cursorShape: tv.waves ? Qt.PointingHandCursor : tv.eye[0] > 1 ? Qt.SizeAllCursor : Qt.ArrowCursor
+                cursorShape: tv.waves ? Qt.PointingHandCursor : tv.byHand && tv.eye[0] > 1 ? Qt.SizeAllCursor : Qt.ArrowCursor
                 onClicked: if (tv.waves) tv.config[tv.set + "Viz"] = ((tv.config[tv.set + "Viz"] || 0) + 1) % 4      // the next one
-                onWheel: (w) => { if (tv.waves) return
+                onWheel: (w) => { if (!tv.byHand) return
                                   const z = Math.max(1, Math.min(8, tv.eye[0] * (w.angleDelta.y > 0 ? 1.15 : 1 / 1.15)))
                                   const f = tv.eye[0] <= 1 ? [w.x / width, w.y / height] : [tv.eye[1], tv.eye[2]]
                                   tv.view(z, f[0], f[1]) }
                 onPressed: (e) => { px = e.x; py = e.y; from = tv.eye }
-                onPositionChanged: (e) => { if (pressed && from[0] > 1 && !tv.waves)
+                onPositionChanged: (e) => { if (pressed && from[0] > 1 && tv.byHand)
                     tv.view(from[0], Math.max(0, Math.min(1, from[1] - (e.x - px) / width / from[0])), Math.max(0, Math.min(1, from[2] - (e.y - py) / height / from[0]))) }
-                onDoubleClicked: if (!tv.waves) tv.view(1, 0.5, 0.5)
+                onDoubleClicked: if (tv.byHand) tv.view(1, 0.5, 0.5)
             }
             Text {                             // why the picture stands still
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }

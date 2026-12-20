@@ -64,7 +64,8 @@ remembers it. On a set that is off, the first turn switches it on.
 - How it knows: Spotify doesn't tell, so once a second the set compares 16 × 9 dots of the picture. A cover stands still. A
   video takes about two seconds to be noticed. A click on the **FORGE TV** mark chooses for it: always waves, always Spotify's
   picture, or by itself.
-- Video not framed right (you made Spotify's panel wider)? **Wheel**: closer or further. **Drag**: move. **Double click**: back.
+- Video not framed right (you made Spotify's panel wider)? Click the mark until it says *always Spotify's picture*, then
+  **wheel**: closer or further, **drag**: move, **double click**: back. By itself, the set always frames the video.
 - Artist, song and album stand in the corner at the song's start and end, and while the mouse is over the picture.
 - Paused, or with a window filling a screen: the cover, and nothing moves.
 
