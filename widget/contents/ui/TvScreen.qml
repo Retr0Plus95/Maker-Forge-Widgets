@@ -20,6 +20,11 @@ Item {
     property real fill: 1                // how much of the edges may go to fill the tube: 1 is none
     property real cx: 0.5                // the point of the window in the middle
     property real cy: 0.5
+    // Spotify's window, framed on its video: at the top of the panel on the right, this many pixels from the window's edges
+    property bool corner: false
+    readonly property rect video: Qt.rect(stream.streamSize.width - 24 - 389, 166, 387, 216)
+    readonly property bool framed: corner && stream.streamSize.width > 900 && stream.streamSize.height > 420
+    readonly property real cornerScale: { const a = width / video.width, b = height / video.height; return Math.min(Math.max(a, b), Math.min(a, b) * fill) }
     readonly property bool browser: /firefox|librewolf|chrom|brave|vivaldi|opera|edge|zen|floorp|waterfox|falkon/i.test(entry)
     property string window_: ""
     // A window fills a screen (a game, a film): the mirror rests and the still picture stands in. A mirror is a video
@@ -91,15 +96,20 @@ Item {
     }
 
     TaskManager.ScreencastingRequest { id: request; uuid: screen.streaming ? screen.window_ : "" }
+    Item {                               // what is seen of the window: all the room there is, or just the video
+    anchors.centerIn: parent
+    width: screen.framed ? Math.min(screen.width, screen.video.width * screen.cornerScale) : screen.width
+    height: screen.framed ? Math.min(screen.height, screen.video.height * screen.cornerScale) : screen.height
+    clip: true
     PipeWire.PipeWireSourceItem {
         id: stream
         nodeId: request.nodeId
         visible: screen.showing
         readonly property real ratio: streamSize.height > 0 ? streamSize.width / streamSize.height : 16 / 9
         readonly property real fitW: Math.min(Math.max(screen.width, screen.height * ratio), Math.min(screen.width, screen.height * ratio) * screen.fill)
-        width: fitW * screen.zoom
+        width: screen.framed ? streamSize.width * screen.cornerScale : fitW * screen.zoom
         height: width / ratio
-        x: width <= screen.width ? (screen.width - width) / 2 : Math.max(screen.width - width, Math.min(0, screen.width / 2 - screen.cx * width))
-        y: height <= screen.height ? (screen.height - height) / 2 : Math.max(screen.height - height, Math.min(0, screen.height / 2 - screen.cy * height))
-    }
+        x: screen.framed ? parent.width / 2 - (screen.video.x + screen.video.width / 2) * screen.cornerScale : width <= screen.width ? (screen.width - width) / 2 : Math.max(screen.width - width, Math.min(0, screen.width / 2 - screen.cx * width))
+        y: screen.framed ? parent.height / 2 - (screen.video.y + screen.video.height / 2) * screen.cornerScale : height <= screen.height ? (screen.height - height) / 2 : Math.max(screen.height - height, Math.min(0, screen.height / 2 - screen.cy * height))
+    }    }
 }

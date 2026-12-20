@@ -1,5 +1,6 @@
 // A boxed television: the browser's playing tab, VLC, mpv … Its knobs are that player's. Spotify is a channel you turn to
-// ("mtv"): the corner of its window where it shows a music video, else the cover, with the song's name as on old music television.
+// ("mtv"): the corner of its window where it shows a music video, else waves and bars that move with the sound (Viz.qml), with
+// the song's name as on old music television.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -45,6 +46,7 @@ Rectangle {
     function clock(s) { s = Math.floor(s || 0); const h = Math.floor(s / 3600)
                         return (h ? h + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(s % 60).padStart(2, "0") }
     function turn() {
+        if (!power) { config[set + "On"] = true; return }      // a set that is off: the first turn switches it on
         const all = players.map(p => ["player", p.dest]).concat(cams.map(c => ["window", c.id]))
         if (!all.length) { turned = ""; return }
         const next = all[(all.findIndex(a => a[1] === (pin || m.dest)) + 1) % all.length]
@@ -54,7 +56,17 @@ Rectangle {
     }
     function view(z, x, y) { config[viewKey] = z <= 1 ? "" : [z.toFixed(3), x.toFixed(3), y.toFixed(3)].join(",") }
     // Spotify's videos play at the top of the panel on its window's right side: look there until you choose another place
-    readonly property var eye: { const a = (config[viewKey] || "").split(",").map(Number); return a.length === 3 && a[0] >= 1 && a[0] <= 8 ? a : mtv ? [4.4, 0.888, 0.2] : [1, 0.5, 0.5] }
+    readonly property var eye: { const a = (config[viewKey] || "").split(",").map(Number); return a.length === 3 && a[0] >= 1 && a[0] <= 8 ? a : mtv ? [4.7, 0.886, 0.265] : [1, 0.5, 0.5] }
+
+    // Is it a video? Spotify doesn't say. So the picture is looked at once a second, 16 by 9 dots: a cover stands still.
+    readonly property string show: mtv ? config[set + "MtvShow"] || "" : ""      // "": by itself; "waves" or "picture": you said
+    readonly property bool sings: mtv && lit && !!m.playing && !resting && !rest && visible
+    property int motion: 0
+    property bool moves: false
+    readonly property bool waves: sings && (show === "waves" || (show === "" && !(picture && moves)))
+    function saw(moved) { motion = Math.max(0, Math.min(8, motion + (moved ? 2 : -1))); if (motion >= 4) moves = true; else if (motion === 0) moves = false }
+    onTitleChanged: motion = Math.min(motion, 3)      // the next song has to show a video of its own
+    onPictureChanged: if (!picture) { motion = 0; moves = false }
 
     readonly property real k: Math.max(1, Math.min(1.35, height / 270))           // a big set has big knobs
     property real roof: 0                      // room of its own for the antenna; on the bar it stands in the gap above
@@ -140,6 +152,28 @@ Rectangle {
             radius: 10
             color: tv.lit ? "#0c1512" : "#0b0d0c"
             clip: true
+            Canvas {                           // the 16 by 9 dots, behind the picture
+                id: dots
+                width: 16; height: 9
+                property var before: null
+                property var held: null
+                property string url: ""
+                function look() {
+                    film.grabToImage(g => { held = g; url = String(g.url); loadImage(url); if (isImageLoaded(url)) requestPaint() }, Qt.size(16, 9))
+                }
+                onImageLoaded: requestPaint()
+                onPaint: {
+                    if (!url || !isImageLoaded(url)) return
+                    const c = getContext("2d")
+                    c.drawImage(url, 0, 0, 16, 9)
+                    const d = c.getImageData(0, 0, 16, 9).data, now = []
+                    for (let i = 0; i < d.length; i += 4) now.push((d[i] + d[i + 1] + d[i + 2]) / 3)
+                    if (before) tv.saw(now.reduce((s, v, i) => s + Math.abs(v - before[i]), 0) / now.length > 0.6)
+                    before = now
+                    unloadImage(url); url = ""; held = null
+                }
+                Timer { interval: 1000; repeat: true; running: tv.sings && tv.picture && tv.show === ""; onTriggered: dots.look(); onRunningChanged: dots.before = null }
+            }
             Image {                            // no live picture: the player's still one
                 anchors.fill: parent
                 visible: tv.lit && !tv.picture
@@ -163,9 +197,21 @@ Rectangle {
                     item.live = Qt.binding(() => tv.lit && !tv.printer && !!tv.m.playing)
                     item.pinned = Qt.binding(() => tv.pin)
                     item.fill = Qt.binding(() => tv.fill)
+                    item.corner = Qt.binding(() => tv.mtv && !tv.config[tv.viewKey])
                     item.zoom = Qt.binding(() => tv.eye[0])
                     item.cx = Qt.binding(() => tv.eye[1])
                     item.cy = Qt.binding(() => tv.eye[2])
+                }
+            }
+            Loader {                           // no video: the sound itself
+                id: vizzy
+                anchors.fill: parent
+                active: tv.waves
+                source: "Viz.qml"
+                onLoaded: {
+                    item.mode = Qt.binding(() => tv.config[tv.set + "Viz"] || 0)
+                    item.hue = Qt.binding(() => ((tv.m.station || 88) - 88) / 20)
+                    item.on = true
                 }
             }
             Row {                              // a test card, and somebody watching it
@@ -189,7 +235,7 @@ Rectangle {
                 style: Text.Outline
                 styleColor: "black"
                 width: parent.width - 16
-                visible: !tv.lit || (!tv.picture && ((tv.pin && !tv.resting) || !tv.m.art))
+                visible: !tv.waves && (!tv.lit || (!tv.picture && ((tv.pin && !tv.resting) || !tv.m.art)))
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 text: !tv.power ? "" : tv.printer && tv.m.progress ? "TUNING…" : tv.resting ? "RESTING" : "NO SIGNAL"
@@ -219,12 +265,18 @@ Rectangle {
                 Credit { text: tv.mtv ? "“" + tv.m.title + "”" : "" }
                 Credit { text: tv.mtv ? tv.m.album : ""; visible: text !== ""; font.bold: false; font.italic: true }
             }
-            Rectangle {                        // the channel's mark
+            Rectangle {                        // the channel's mark; a click on it chooses what the channel shows
+                z: 3
                 visible: tv.mtv && tv.lit && parent.height > 110
                 anchors { right: parent.right; top: parent.top; margins: parent.height * 0.06 }
                 width: mark.implicitWidth + 10; height: mark.implicitHeight + 4; radius: 4; rotation: -5
                 color: "#ffd21f"; opacity: 0.85; antialiasing: true
                 Text { id: mark; anchors.centerIn: parent; text: "FORGE <b>TV</b>"; color: "#3a1250"; font.pixelSize: Math.max(9, tube.height * 0.05); font.letterSpacing: 1 }
+                MouseArea { id: markMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: tv.config[tv.set + "MtvShow"] = { "": "waves", waves: "picture", picture: "" }[tv.show] }
+                PlasmaComponents.ToolTip.visible: markMouse.containsMouse
+                PlasmaComponents.ToolTip.text: tv.show === "waves" ? "Always waves. Click: always Spotify's picture" : tv.show === "picture" ? "Always Spotify's picture. Click: by itself"
+                                               : "The video when there is one, else waves. Click: always waves"
             }
             HoverHandler { id: tubeHover }
             Rectangle {                        // glass
@@ -244,14 +296,16 @@ Rectangle {
                 property real py: 0
                 property var from: [1, 0.5, 0.5]
                 enabled: tv.lit
-                cursorShape: tv.eye[0] > 1 ? Qt.SizeAllCursor : Qt.ArrowCursor
-                onWheel: (w) => { const z = Math.max(1, Math.min(8, tv.eye[0] * (w.angleDelta.y > 0 ? 1.15 : 1 / 1.15)))
+                cursorShape: tv.waves ? Qt.PointingHandCursor : tv.eye[0] > 1 ? Qt.SizeAllCursor : Qt.ArrowCursor
+                onClicked: if (tv.waves) tv.config[tv.set + "Viz"] = ((tv.config[tv.set + "Viz"] || 0) + 1) % 4      // the next one
+                onWheel: (w) => { if (tv.waves) return
+                                  const z = Math.max(1, Math.min(8, tv.eye[0] * (w.angleDelta.y > 0 ? 1.15 : 1 / 1.15)))
                                   const f = tv.eye[0] <= 1 ? [w.x / width, w.y / height] : [tv.eye[1], tv.eye[2]]
                                   tv.view(z, f[0], f[1]) }
                 onPressed: (e) => { px = e.x; py = e.y; from = tv.eye }
-                onPositionChanged: (e) => { if (pressed && from[0] > 1)
+                onPositionChanged: (e) => { if (pressed && from[0] > 1 && !tv.waves)
                     tv.view(from[0], Math.max(0, Math.min(1, from[1] - (e.x - px) / width / from[0])), Math.max(0, Math.min(1, from[2] - (e.y - py) / height / from[0]))) }
-                onDoubleClicked: tv.view(1, 0.5, 0.5)
+                onDoubleClicked: if (!tv.waves) tv.view(1, 0.5, 0.5)
             }
             Text {                             // why the picture stands still
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }

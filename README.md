@@ -52,13 +52,23 @@ findings; the 🖧 button opens her page. Without Kira (or with `MFW_STANDALONE=
 
 ## Forge TV: your music as a channel
 
-While Spotify has a song, every television has one more channel. Turn **CHANNEL** until you see *FORGE TV*; the set remembers it.
+![Forge TV on two sets](docs/forge-tv.png)
 
-- It shows the corner of Spotify's window where music videos and moving covers play (*Now playing view*, on the right in
-  Spotify). Keep that panel open; Spotify may lie behind other windows.
-- Not framed right? **Wheel** over the picture: closer or further. **Drag**: move. **Double click**: back to that corner.
-- Paused, or with a window filling a screen: the cover instead.
+While Spotify has a song, every television has one more channel. Turn **CHANNEL** until you see *FORGE TV*; the set
+remembers it. On a set that is off, the first turn switches it on.
+
+- **A music video** plays on the set when Spotify plays one: keep Spotify's *Now playing view* open (the panel on its right
+  side). Spotify may lie behind other windows. The set frames the video by itself.
+- **No video?** Waves, as in the old media players. **Click** the picture for the next one: Waves, Bars, Scope, Swirl. They
+  move with the loudness and the beat of Spotify's own sound; each song has its own colour.
+- How it knows: Spotify doesn't tell, so once a second the set compares 16 × 9 dots of the picture. A cover stands still. A
+  video takes about two seconds to be noticed. A click on the **FORGE TV** mark chooses for it: always waves, always Spotify's
+  picture, or by itself.
+- Video not framed right (you made Spotify's panel wider)? **Wheel**: closer or further. **Drag**: move. **Double click**: back.
 - Artist, song and album stand in the corner at the song's start and end, and while the mouse is over the picture.
+- Paused, or with a window filling a screen: the cover, and nothing moves.
+
+The waves are one small shader (`widget/contents/shaders/viz.frag`) at 25 pictures a second: about 1 % of a processor core a set.
 
 ## Light on the PC
 
