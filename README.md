@@ -62,11 +62,12 @@ remembers it. On a set that is off, the first turn switches it on.
 - **No video?** Waves, as in the old media players. **Click** the picture for the next one: Waves, Bars, Scope, Swirl. They
   move with the loudness and the beat of Spotify's own sound; each song has its own colour.
 - **Only a looping clip?** Waves too: those clips are tall and fill Spotify's whole panel, so a television would show a slice.
-- How it knows: Spotify doesn't tell, so once a second the set looks at a small copy of the picture. A cover stands still; a
-  video moves and has the panel's even edge around it; a clip has none. A video takes about two seconds to be noticed. A
-  click on the **FORGE TV** mark chooses for it: always waves, always Spotify's picture, or by itself.
-- Video not framed right (you made Spotify's panel wider)? Click the mark until it says *always Spotify's picture*, then
-  **wheel**: closer or further, **drag**: move, **double click**: back. By itself, the set always frames the video.
+- How it knows: Spotify doesn't tell, so once a second the set looks at a small copy of the picture. From the middle of the
+  video it goes out to all four sides until the panel's even colour begins: any shape of video, any width of the panel and any
+  size of Spotify's window is framed by itself, and black bars in the video are cut off. A cover stands still; a video moves;
+  a clip has no even edge around it. A video takes about two seconds to be noticed.
+- A click on the **FORGE TV** mark chooses for it: always waves, always Spotify's picture (a cover or a clip too), or by itself.
+- The wheel and dragging, which zoom on the other channels, do nothing here: the set frames the picture.
 - Artist, song and album stand in the corner at the song's start and end, and while the mouse is over the picture.
 - Paused, or with a window filling a screen: the cover, and nothing moves.
 

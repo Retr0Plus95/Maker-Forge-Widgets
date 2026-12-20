@@ -20,12 +20,13 @@ Item {
     property real fill: 1                // how much of the edges may go to fill the tube: 1 is none
     property real cx: 0.5                // the point of the window in the middle
     property real cy: 0.5
-    // Spotify's window, framed on its video: at the top of the panel on the right, this many pixels from the window's edges
+    // Spotify's window, framed on its video: where VideoEye found it, and until it has looked, where it mostly is
     property bool corner: false
     readonly property Item picture: stream
     readonly property size pictureSize: stream.streamSize
-    readonly property rect video: Qt.rect(stream.streamSize.width - 24 - 389, 166, 387, 216)
-    readonly property bool framed: corner && stream.streamSize.width > 900 && stream.streamSize.height > 420
+    property rect box: Qt.rect(0, 0, 0, 0)
+    readonly property rect video: box.width > 0 ? box : Qt.rect(stream.streamSize.width - 24 - 389, 166, 387, 216)
+    readonly property bool framed: corner && stream.streamSize.width > 700 && stream.streamSize.height > 420
     readonly property real cornerScale: { const a = width / video.width, b = height / video.height; return Math.min(Math.max(a, b), Math.min(a, b) * fill) }
     readonly property bool browser: /firefox|librewolf|chrom|brave|vivaldi|opera|edge|zen|floorp|waterfox|falkon/i.test(entry)
     property string window_: ""

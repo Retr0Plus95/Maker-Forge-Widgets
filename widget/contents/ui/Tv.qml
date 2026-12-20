@@ -30,7 +30,6 @@ Rectangle {
     readonly property string title: there ? m.title + (m.artist ? "  ·  " + m.artist : "") : pin ? (cam ? cam.title : "that window is closed") : "Nothing on"
     readonly property bool printer: m.dest === "printer" && !pin
     readonly property bool mtv: m.dest === "mtv" && !pin
-    readonly property string viewKey: set + (mtv ? "MtvView" : "View")
     readonly property int channels: players.length + cams.length
     readonly property bool canTurn: channels > 1 || players.some(p => p.extra)
     readonly property bool power: config[set + "On"]
@@ -54,12 +53,11 @@ Rectangle {
         if (next[0] === "player") picked = next[1] === "mtv" && mtv ? "" : next[1]      // the only channel: turning leaves it
         config[set + "Mtv"] = picked === "mtv" && !turned
     }
-    // The music channel frames the video itself: one turn of the wheel by accident left Spotify's panel in the picture for good
-    // (2026-12-20). By hand only when you said "always Spotify's picture".
-    readonly property bool byHand: lit && !waves && (!mtv || show === "picture")
-    function view(z, x, y) { config[viewKey] = z <= 1 ? "" : [z.toFixed(3), x.toFixed(3), y.toFixed(3)].join(",") }
-    // Spotify's videos play at the top of the panel on its window's right side: look there until you choose another place
-    readonly property var eye: { const a = (config[viewKey] || "").split(",").map(Number); return a.length === 3 && a[0] >= 1 && a[0] <= 8 ? a : mtv ? [4.7, 0.886, 0.265] : [1, 0.5, 0.5] }
+    // The music channel always frames the video itself (VideoEye.qml): one turn of the wheel by accident left Spotify's panel
+    // in the picture for good, three times on one evening (2026-12-20)
+    readonly property bool byHand: lit && !mtv
+    function view(z, x, y) { config[set + "View"] = z <= 1 ? "" : [z.toFixed(3), x.toFixed(3), y.toFixed(3)].join(",") }
+    readonly property var eye: { const a = (config[set + "View"] || "").split(",").map(Number); return a.length === 3 && a[0] >= 1 && a[0] <= 8 ? a : [1, 0.5, 0.5] }
 
     // The video when there is one, else waves: VideoEye.qml tells which, and a few looks in a row decide
     readonly property string show: mtv ? config[set + "MtvShow"] || "" : ""      // "": by itself; "waves" or "picture": you said
@@ -67,8 +65,8 @@ Rectangle {
     property int motion: 0
     property bool moves: false
     readonly property bool waves: sings && (show === "waves" || (show === "" && !(picture && moves)))
-    function saw(what) { motion = Math.max(0, Math.min(8, motion + (what === "video" ? 2 : what === "clip" ? -2 : -1))); if (motion >= 4) moves = true; else if (motion === 0) moves = false }
-    onTitleChanged: motion = Math.min(motion, 3)      // the next song has to show a video of its own
+    function saw(what) { if (what === "wait") return; motion = Math.max(0, Math.min(8, motion + (what === "video" ? 2 : what === "clip" ? -2 : -1))); if (motion >= 4) moves = true; else if (motion === 0) moves = false }
+    onTitleChanged: motion = Math.min(motion, 2)      // the next song has to show a video of its own
     onPictureChanged: if (!picture) { motion = 0; moves = false }
 
     readonly property real k: Math.max(1, Math.min(1.35, height / 270))           // a big set has big knobs
@@ -155,10 +153,12 @@ Rectangle {
             radius: 10
             color: tv.lit ? "#0c1512" : "#0b0d0c"
             clip: true
-            VideoEye {                         // behind the picture: is this a video?
+            VideoEye {                         // is this a video, and where is it?
+                id: videoEye
                 source: film.item ? film.item.picture : null
                 full: film.item ? film.item.pictureSize : Qt.size(0, 0)
-                on: tv.sings && tv.picture && tv.show === ""
+                on: tv.sings && tv.picture && tv.show !== "waves"
+                song: tv.mtv ? tv.title : ""
                 onSaw: (what) => tv.saw(what)
             }
             Image {                            // no live picture: the player's still one
@@ -184,7 +184,8 @@ Rectangle {
                     item.live = Qt.binding(() => tv.lit && !tv.printer && !!tv.m.playing)
                     item.pinned = Qt.binding(() => tv.pin)
                     item.fill = Qt.binding(() => tv.fill)
-                    item.corner = Qt.binding(() => tv.mtv && !(tv.byHand && tv.config[tv.viewKey]))
+                    item.corner = Qt.binding(() => tv.mtv)
+                    item.box = Qt.binding(() => videoEye.box)
                     item.zoom = Qt.binding(() => tv.eye[0])
                     item.cx = Qt.binding(() => tv.eye[1])
                     item.cy = Qt.binding(() => tv.eye[2])
@@ -262,7 +263,7 @@ Rectangle {
                 MouseArea { id: markMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: tv.config[tv.set + "MtvShow"] = { "": "waves", waves: "picture", picture: "" }[tv.show] }
                 PlasmaComponents.ToolTip.visible: markMouse.containsMouse
-                PlasmaComponents.ToolTip.text: tv.show === "waves" ? "Always waves. Click: always Spotify's picture" : tv.show === "picture" ? "Always Spotify's picture: wheel and drag frame it, double click resets. Click here: by itself"
+                PlasmaComponents.ToolTip.text: tv.show === "waves" ? "Always waves. Click: always Spotify's picture" : tv.show === "picture" ? "Always Spotify's picture, also a cover or a clip. Click: by itself"
                                                : "The video when there is one, else waves. Click: always waves"
             }
             HoverHandler { id: tubeHover }
@@ -363,7 +364,7 @@ Rectangle {
     }
     component SeekLine: RowLayout {            // where in it (click to seek)
             spacing: 5
-            Text { visible: !tv.printer; text: tv.clock(tv.m.pos); color: "#fbe3c8"; font.pixelSize: (tv.small - 1) * Math.min(1.25, tv.k) }
+            Text { visible: !tv.printer; text: tv.m.length || tv.m.pos || tv.m.site ? tv.clock(tv.m.pos) : ""; color: "#fbe3c8"; font.pixelSize: (tv.small - 1) * Math.min(1.25, tv.k) }
             Item {
                 Layout.fillWidth: true
                 implicitHeight: 12
@@ -372,7 +373,7 @@ Rectangle {
                 MouseArea { anchors.fill: parent; enabled: !!tv.m.seek && tv.m.length > 0; cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => tv.tell("seek " + Math.max(0, Math.min(100, Math.round(100 * e.x / width)))) }
             }
-            Text { text: tv.printer ? "" : tv.m.length ? tv.clock(tv.m.length) : "live"; color: "#fbe3c8"; font.pixelSize: (tv.small - 1) * Math.min(1.25, tv.k) }
+            Text { text: tv.printer ? "" : tv.m.length ? tv.clock(tv.m.length) : tv.m.pos || tv.m.site ? "live" : ""; color: "#fbe3c8"; font.pixelSize: (tv.small - 1) * Math.min(1.25, tv.k) }
         }
     component Dials: Grid {                    // channel and volume
         property bool tall: false
