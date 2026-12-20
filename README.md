@@ -72,6 +72,8 @@ remembers it. On a set that is off, the first turn switches it on.
 - Paused, or with a window filling a screen: the cover, and nothing moves.
 
 The waves are one small shader (`widget/contents/shaders/viz.frag`) at 25 pictures a second: about 1 % of a processor core a set.
+Mirroring Spotify's window costs more, about 8 % a set, because every picture has the whole desktop drawn again. So the mirror
+rests while nobody sees it: with *always waves*, and for a song that has only a clip (one look in half a minute).
 
 ## Light on the PC
 

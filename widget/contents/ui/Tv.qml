@@ -65,8 +65,16 @@ Rectangle {
     property int motion: 0
     property bool moves: false
     readonly property bool waves: sings && (show === "waves" || (show === "" && !(picture && moves)))
-    function saw(what) { if (what === "wait") return; motion = Math.max(0, Math.min(8, motion + (what === "video" ? 2 : what === "clip" ? -2 : -1))); if (motion >= 4) moves = true; else if (motion === 0) moves = false }
-    onTitleChanged: motion = Math.min(motion, 2)      // the next song has to show a video of its own
+    // Every picture of a mirror has the whole desktop drawn again. Behind waves nobody sees it: "always waves" needs no mirror,
+    // and a looping clip is looked at for four seconds in half a minute, or when the next song starts
+    property int clips: 0
+    property bool nap: false
+    readonly property bool mirrors: !mtv || (show !== "waves" && !nap)
+    onShowChanged: { nap = false; clips = 0 }
+    Timer { interval: 30000; running: tv.nap; onTriggered: tv.nap = false }
+    function saw(what) { if (what === "wait") return; clips = what === "clip" ? clips + 1 : 0; if (clips >= 4 && show === "") { nap = true; clips = 0 }
+                         motion = Math.max(0, Math.min(8, motion + (what === "video" ? 2 : what === "clip" ? -2 : -1))); if (motion >= 4) moves = true; else if (motion === 0) moves = false }
+    onTitleChanged: { nap = false; clips = 0; motion = Math.min(motion, 2) }      // the next song has to show a video of its own
     onPictureChanged: if (!picture) { motion = 0; moves = false }
 
     readonly property real k: Math.max(1, Math.min(1.35, height / 270))           // a big set has big knobs
@@ -181,7 +189,7 @@ Rectangle {
                     item.artist = Qt.binding(() => tv.m.artist || "")
                     item.site = Qt.binding(() => tv.m.site || "")
                     item.anyTab = Qt.binding(() => tv.anyTab)
-                    item.live = Qt.binding(() => tv.lit && !tv.printer && !!tv.m.playing)
+                    item.live = Qt.binding(() => tv.lit && !tv.printer && !!tv.m.playing && tv.mirrors)
                     item.pinned = Qt.binding(() => tv.pin)
                     item.fill = Qt.binding(() => tv.fill)
                     item.corner = Qt.binding(() => tv.mtv)
