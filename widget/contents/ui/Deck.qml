@@ -153,7 +153,7 @@ Rectangle {
                     Knob { side: 22; icon: deck.m.repeat === "Track" ? "media-playlist-repeat-song" : "media-playlist-repeat"; lit: !!deck.m.repeat && deck.m.repeat !== "None"
                            tip: deck.m.repeat === "Track" ? "Repeats this song" : deck.m.repeat === "Playlist" ? "Repeats the list" : "Repeat is off"; onClicked: deck.do_("repeat") }
                     Knob { side: 28; glyph: deck.loved ? "♥" : "♡"; ink: deck.loved ? "#c0182c" : "#2a1a08"; lit: deck.loved; usable: deck.on && deck.mine
-                           tip: deck.spot.may === false ? "Log in once more: backend/mfw_spotify.py login" : deck.loved ? "In your songs: click takes it out" : "Save to your songs"
+                           tip: deck.spot.may === false ? "Log in once more, in a terminal: backend/mfw_spotify.py login" : deck.loved ? "In your songs: click takes it out" : "Save to your songs"
                            onClicked: deck.do_("heart " + deck.m.uri + (deck.loved ? " off" : " on")) }
                 }
             }
@@ -189,7 +189,7 @@ Rectangle {
                         Rectangle { anchors { right: parent.right; top: parent.top; margins: 6 } width: parent.width * 0.26; height: 3; color: "#c0302c" }
                         Text { x: 6; anchors.bottom: parent.bottom; anchors.bottomMargin: 2; text: "VU"; color: "#5a3a1a"; font.pixelSize: 8; font.bold: true }
                         Rectangle { width: 2; height: parent.height * 0.82; x: parent.width / 2 - 1; anchors.bottom: parent.bottom; color: "#241408"; transformOrigin: Item.Bottom; rotation: vu.at; antialiasing: true }
-                        Timer { interval: 140; repeat: true; running: deck.playing && !deck.rest && vu.visible
+                        Timer { interval: 200; repeat: true; running: deck.playing && !deck.rest && vu.visible
                                 onTriggered: vu.at += (-28 + Math.random() * 58 - vu.at) * 0.4
                                 onRunningChanged: if (!running) vu.at = -50 }
                     }

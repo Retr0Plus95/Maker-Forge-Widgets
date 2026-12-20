@@ -9,7 +9,7 @@ looked for a while, and rests while the screen is locked. No root: what needs a 
     mfw_bar.py top [cpu|mem]        the programs using most
     mfw_bar.py quit PID START       asks one of your own programs to close (the widget asks twice)
     mfw_bar.py media play|next|previous|shuffle|repeat|seek 0-100|volume 0-100|open      Spotify
-    mfw_bar.py media skip|list|track|queue URI, heart URI on|off, find BASE64, unlock      mfw_spotify.py
+    mfw_bar.py media skip|list|track|queue URI, heart URI on|off, find BASE64, login, unlock      mfw_spotify.py
     mfw_bar.py tv PLAYER play|next|previous|back|forward|seek 0-100|raise      a browser's video or a media player
     mfw_bar.py volume 0-100|mute · brightness 0-100 · free · stop · go · mode · lock · open WHAT
 """
@@ -506,6 +506,9 @@ class Spotify:
         if what in ("find", "queue", "heart"):
             import mfw_spotify
             return mfw_spotify.ask(what, arg, on)
+        if what == "login":
+            import mfw_spotify
+            return mfw_spotify.start_login()
         if what == "unlock":
             import mfw_spotify
             return "the wallet is open" if mfw_spotify.load(120) else "the wallet stayed closed"

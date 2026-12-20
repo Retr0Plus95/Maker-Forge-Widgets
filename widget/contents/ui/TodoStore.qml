@@ -39,6 +39,7 @@ Item {
     property bool showTrophies: false
     property int cmdSent: 0          // number of the last command sent
     property int cmdShown: 0         // number of the command whose answer is on screen
+    property var order: ({})         // slot → number: a few names take turns
     property var cats: []            // the yard's cats (more join as you level up); replaced only when they change
     property string catKey: ""
     property int hour: new Date().getHours()
@@ -51,7 +52,9 @@ Item {
     function quote(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
     function run(args) {
         cmdSent += 1
-        exec.connectSource(cli + " " + args + " #" + cmdSent)
+        const slot = cmdSent % 8              // few names: see BarData.qml
+        order[slot] = cmdSent
+        exec.connectSource(cli + " " + args + " #" + slot)
     }
 
     P5Support.DataSource {
@@ -60,7 +63,7 @@ Item {
         connectedSources: []
         onNewData: (source, data) => {
             disconnectSource(source)
-            const n = parseInt(source.split("#").pop())
+            const n = store.order[source.split("#").pop()] || 0
             if (n < store.cmdShown)
                 return                      // an older answer arriving late: keep the newer one
             store.cmdShown = n

@@ -167,13 +167,24 @@ Item {
     property real clock: 0                     // one clock for every fan: they all turn in the same picture
     Timer {
         interval: 42; repeat: true
-        running: bar.fansTurn && bar.visible && (bar.d.fans || []).length > 0 && (bar.fansLively || barHover.hovered)
+        running: bar.fansTurn && bar.visible && (bar.d.fans || []).length > 0 && bar.fansLively
         onTriggered: bar.clock = Date.now()
     }
-    // the fans turn while you hover over the bar and for 30 s after it starts; still otherwise (Plasma redraws less)
+    // the fans turn for 30 s after it starts and after the mouse last moved over the bar; still otherwise. A mouse that
+    // only lies there doesn't count: it kept the whole monitor redrawn 24 times a second
     property bool fansLively: true
     Timer { id: fanNap; interval: 30000; running: true; onTriggered: bar.fansLively = false }
-    HoverHandler { id: barHover; onHoveredChanged: if (hovered) { bar.fansLively = true; fanNap.restart() } }
+    HoverHandler {
+        id: barHover
+        property point was: Qt.point(-1, -1)      // Qt tells of the same place again after each picture
+        onPointChanged: {
+            const p = point.position
+            if (!hovered || (p.x === was.x && p.y === was.y)) return
+            was = Qt.point(p.x, p.y)
+            bar.fansLively = true
+            fanNap.restart()
+        }
+    }
     readonly property bool fansTurn: config.fanMotion !== 2 && !sensors.locked
 
     function size(n, per) {                    // 1536 → "1.5 KB"

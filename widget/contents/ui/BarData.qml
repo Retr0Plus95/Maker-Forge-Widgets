@@ -20,6 +20,8 @@ Item {
     property int tick: 0                       // goes up with each reading: the graphs redraw on it
     property var topRows: []
     property string topBy: ""                  // "cpu" or "mem" while the list is open
+    // Plasma's data source keeps every name it was ever given, and its answer, until Plasma ends. A new name for each
+    // look made every reading slower (2026-12-20: 0.6 s each after 90 minutes). So a few names take turns.
     property int sent: 0
     property real startedAt: 0
     signal answered(string cmd)
@@ -32,11 +34,11 @@ Item {
 
     function see() {
         sent += 1
-        exec.connectSource(look + " #look" + sent)
+        exec.connectSource(look + " #look" + sent % 4)
     }
     function act(args) {
         sent += 1
-        exec.connectSource(cli + " " + args + " #do" + sent)
+        exec.connectSource(cli + " " + args + " #do" + sent % 8)
     }
     function showTop(by) {
         topBy = topBy === by ? "" : by
@@ -71,7 +73,7 @@ Item {
         if (Date.now() - startedAt < 10000)
             return
         startedAt = Date.now()
-        exec.connectSource("setsid -f " + cli + " serve >/dev/null 2>&1 </dev/null #serve" + startedAt)
+        exec.connectSource("setsid -f " + cli + " serve >/dev/null 2>&1 </dev/null #serve")
     }
 
     P5Support.DataSource {

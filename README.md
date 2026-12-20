@@ -53,8 +53,20 @@ findings; the 🖧 button opens her page. Without Kira (or with `MFW_STANDALONE=
 ## Light on the PC
 
 One small helper reads every sensor every 2 s into one file in memory and ends by itself when no widget is
-looking; it rests while the screen is locked. The network tile looks every 30 s only while it is seen. The fans,
-cats and pulses stop when the screen is locked or the tile is hidden.
+looking; it rests while the screen is locked. The network tile looks every 30 s only while it is seen. The fans
+and cats move for 30 s after the mouse last moved over the widget, then hold still; everything stops when the screen
+is locked or the tile is hidden.
+
+For who changes the QML: never give Plasma's `executable` data source a new name for each call (`cmd #1`, `cmd #2` …).
+It keeps every name and answer until Plasma ends, and each call gets slower: after 90 minutes one reading froze the
+desktop for over half a second. A few names take turns instead.
+
+## Spotify
+
+Playing, seeking and the lyrics work with Spotify alone. The queue, playlists, search and the heart need a login, once:
+click **not connected** in the box beside the lyrics and press *Agree* in the browser. The first time, a terminal asks for the
+client ID of your own free app (it tells how to make one; needs Premium). The login is kept in the desktop's wallet, so
+after making a **new wallet** you log in once more.
 
 ## Files
 

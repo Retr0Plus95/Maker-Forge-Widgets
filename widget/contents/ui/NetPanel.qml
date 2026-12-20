@@ -36,7 +36,7 @@ Item {
             busy = true
             said = ""
         }
-        exec.connectSource(cli + " " + args + " #" + args.split(" ")[0] + sent)
+        exec.connectSource(cli + " " + args + " #" + args.split(" ")[0] + sent % 4)      // few names: see BarData.qml
     }
     function act(verb, extra) {              // only a MAC address (and base64) ever reaches the command line
         if (/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/.test(picked))

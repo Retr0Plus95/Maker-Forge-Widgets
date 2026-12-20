@@ -36,8 +36,17 @@ Item {
             objectName: "roll"
             width: parent.width
             property int shown: row.line          // rolls when the line changes; a new song starts in place
-            y: -row.lineH * shown
-            Behavior on y { enabled: row.visible && !row.rest; NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
+            // ten steps of a timer: an animation would draw the monitor at its own rate, 240 times a second
+            readonly property real goal: -row.lineH * shown
+            property real start: 0
+            property real last: 0
+            property int step: 10
+            y: step >= 10 ? goal : start + (goal - start) * (1 - Math.pow(1 - step / 10, 3))
+            onGoalChanged: {
+                if (row.visible && !row.rest) { start = last; step = 0 }
+                last = goal
+            }
+            Timer { interval: 35; repeat: true; running: roll.step < 10; onTriggered: roll.step += 1 }
             Repeater {
                 model: row.lines.length
                 Item {

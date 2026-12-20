@@ -13,15 +13,24 @@ Item {
     readonly property var wide: ledges.filter(o => o.x1 - o.x0 > size * 0.8)
     property int beat: 0                  // one clock for all of them: the bar is drawn once a step, not once a cat
     signal cheer()
-    // awake while you hover over the bar, for 30 s after something happens (a quest, a click, the start) and while
+    // awake for 30 s after the mouse moved over the bar or something happened (a quest, a click, the start) and while
     // something is too hot; asleep otherwise: no steps, so Plasma doesn't redraw the bar 14 times a second all day
     property bool lively: true
     property bool airborne: false         // a cat mid-jump finishes it before they settle
-    readonly property bool awake: lively || alarm || hover.hovered
+    readonly property bool awake: lively || alarm
     function wake() { lively = true; nap.restart() }
     onCheer: wake()
     Timer { id: nap; interval: 30000; running: true; onTriggered: cats.lively = false }
-    HoverHandler { id: hover; onHoveredChanged: if (hovered) cats.wake() }
+    HoverHandler {
+        id: hover
+        property point was: Qt.point(-1, -1)
+        onPointChanged: {
+            const p = point.position
+            if (!hovered || (p.x === was.x && p.y === was.y)) return
+            was = Qt.point(p.x, p.y)
+            cats.wake()
+        }
+    }
     Timer {
         interval: 70; repeat: true
         running: cats.visible && cats.kinds.length > 0 && !cats.rest && !cats.still && (cats.awake || cats.airborne)

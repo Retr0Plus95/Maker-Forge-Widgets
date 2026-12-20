@@ -17,6 +17,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import subprocess
 import sys
 import time
@@ -248,13 +249,13 @@ class Reader:
             bad = self.renew()
             if bad:
                 self.out["state"] = bad
-                return self.say("the wallet is locked" if bad == "locked" else "not connected: forge spotify login")
+                return self.say("the wallet is locked" if bad == "locked" else "not connected: click the box to log in")
             if what == "find":
                 got = self.fetch(API + "search?" + urllib.parse.urlencode({"q": arg, "type": "track", "limit": 10}), self.token)
                 self.out.update(found=[x for x in map(track, (got.get("tracks") or {}).get("items") or []) if x], foundfor=arg)
                 return None
             if not self.out["may"]:
-                return self.say("log in once more: forge spotify login")
+                return self.say("log in once more: mfw_spotify.py login")
             if what == "queue":
                 self.fetch(API + "me/player/queue?" + urllib.parse.urlencode({"uri": arg}), self.token, method="POST")
                 self.asked["queue"] = self.clock() - QUEUE + 2
@@ -298,7 +299,8 @@ class Reader:
             bad = self.renew()
             if bad:
                 self.out.update(state=bad, queue=[], now="", lists=[])
-                self.wait = now + 3
+                # each look starts programs and may ask Spotify. A new login changes the stamp, and that ends the wait
+                self.wait = now + (60 if bad == "login" else 3)
                 return
             if now - self.asked["queue"] >= QUEUE:
                 self.asked["queue"] = now
@@ -408,15 +410,39 @@ def login(cid=""):
     return "connected: the bar shows the queue and your playlists in a few seconds"
 
 
+def start_login():
+    """The widget's button. The browser asks you; without an app ID a terminal asks for that first."""
+    with socket.socket() as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("127.0.0.1", PORT))
+        except OSError:
+            return "the login waits in your browser already: press Agree there"
+    cmd = [sys.executable, os.path.realpath(__file__), "login"]
+    if not client():
+        cmd = ["konsole", "--hold", "-e", *cmd]
+    subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return "your browser opens: press Agree there" if client() else "a terminal asks for your Spotify app ID"
+
+
+def status():
+    """The app ID alone is no login: a new wallet starts empty."""
+    if not client():
+        return "not connected: mfw_spotify.py login"
+    if locked():
+        return "the wallet is locked"
+    return "connected" if load() else "the wallet has no login (a new wallet?): mfw_spotify.py login"
+
+
 def main(argv):
     cmd = argv[0] if argv else "status"
     try:
         if cmd == "login":
             print(login(*argv[1:2]))
         elif cmd == "unlock":
-            print("open" if load(180) else "still locked, or not connected (forge spotify login)")
+            print("open" if load(180) else "still locked, or not connected (mfw_spotify.py login)")
         elif cmd == "status":
-            print("not connected: forge spotify login" if not client() else "connected" + (", but the wallet is locked" if locked() else ""))
+            print(status())
         elif cmd == "logout":
             subprocess.run(["secret-tool", "clear", *KEEP], timeout=180)
             if os.path.exists(path()):

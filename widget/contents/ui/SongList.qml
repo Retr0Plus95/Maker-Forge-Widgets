@@ -11,7 +11,7 @@ Rectangle {
     readonly property string text: JSON.stringify(spot[what] || [])      // each reading is a new object: only a change rebuilds the rows
     readonly property var items: JSON.parse(text)
     readonly property string state_: spot.state || ""
-    readonly property string note: items.length ? "" : state_ === "login" ? "not connected\nbackend/mfw_spotify.py login" : state_ === "locked" ? "wallet locked\nclick to open"
+    readonly property string note: items.length ? "" : state_ === "login" ? "not connected\nclick to log in" : state_ === "locked" ? "wallet locked\nclick to open"
                                    : state_ === "offline" ? "Spotify can't be reached" : state_ === "busy" ? "Spotify says: later" : state_ === "refused" ? "Spotify refused (Premium?)"
                                    : state_ === "ok" ? (what === "queue" ? "nothing queued" : what === "lists" ? "no playlists" : spot.foundfor ? "nothing found" : "type a song or artist, then Enter\na click queues it, ▶ plays it now") : "…"
     radius: 10
@@ -94,6 +94,6 @@ Rectangle {
         text: box.note
         color: "#b7a6cf"
         font.pixelSize: Math.max(9, box.small - 1)
-        MouseArea { anchors.fill: parent; enabled: box.state_ === "locked"; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: box.do_("unlock") }
+        MouseArea { anchors.fill: parent; enabled: box.state_ === "locked" || box.state_ === "login"; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: box.do_(box.state_ === "login" ? "login" : "unlock") }
     }
 }

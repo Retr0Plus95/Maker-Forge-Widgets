@@ -104,7 +104,7 @@ Rectangle {
                 transformOrigin: Item.Bottom
                 rotation: vu.at
             }
-            Timer { interval: 140; repeat: true; running: radio.playing && !radio.rest && vu.visible
+            Timer { interval: 200; repeat: true; running: radio.playing && !radio.rest && vu.visible
                     onTriggered: vu.at += (-28 + Math.random() * 58 - vu.at) * 0.4
                     onRunningChanged: if (!running) vu.at = -50 }
         }
