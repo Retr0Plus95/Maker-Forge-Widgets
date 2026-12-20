@@ -19,15 +19,23 @@
     <entry name="tvOn" type="Bool"><default>true</default></entry>
     <entry name="tvWhole" type="Bool"><default>false</default></entry>
     <entry name="tvView" type="String"><default></default></entry>
+    <entry name="tvMtv" type="Bool"><default>false</default></entry>
+    <entry name="tvMtvView" type="String"><default></default></entry>
     <entry name="tv2On" type="Bool"><default>true</default></entry>
     <entry name="tv2Whole" type="Bool"><default>false</default></entry>
     <entry name="tv2View" type="String"><default></default></entry>
+    <entry name="tv2Mtv" type="Bool"><default>false</default></entry>
+    <entry name="tv2MtvView" type="String"><default></default></entry>
     <entry name="tv3On" type="Bool"><default>true</default></entry>
     <entry name="tv3Whole" type="Bool"><default>false</default></entry>
     <entry name="tv3View" type="String"><default></default></entry>
+    <entry name="tv3Mtv" type="Bool"><default>false</default></entry>
+    <entry name="tv3MtvView" type="String"><default></default></entry>
     <entry name="tv4On" type="Bool"><default>true</default></entry>
     <entry name="tv4Whole" type="Bool"><default>false</default></entry>
     <entry name="tv4View" type="String"><default></default></entry>
+    <entry name="tv4Mtv" type="Bool"><default>false</default></entry>
+    <entry name="tv4MtvView" type="String"><default></default></entry>
     <entry name="fanMotion" type="Int"><default>0</default><min>0</min><max>2</max></entry>
   </group>
 </kcfg>

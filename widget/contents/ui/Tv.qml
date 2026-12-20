@@ -1,4 +1,5 @@
-// A boxed television for everything that isn't Spotify: the browser's playing tab, VLC, mpv … Its knobs are that player's.
+// A boxed television: the browser's playing tab, VLC, mpv … Its knobs are that player's. Spotify is a channel you turn to
+// ("mtv"): the corner of its window where it shows a music video, else the cover, with the song's name as on old music television.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -10,12 +11,12 @@ Rectangle {
     property bool rest: false
     property var config
     property int small: 11
-    property string picked: ""                 // the channel you turned to; else what plays
+    property string picked: config && config[set + "Mtv"] ? "mtv" : ""      // the channel you turned to; else what plays
     signal do_(string what)
     property string avoid: ""                  // what the other television shows
     property string set: "tv"                  // whose settings: tv or tv2
     property color shell: "#c4623f"            // its plastic
-    readonly property var playing: players.find(p => p.dest === picked) || players.find(p => p.dest !== avoid) || ({})
+    readonly property var playing: players.find(p => p.dest === picked) || players.find(p => p.dest !== avoid && !p.extra) || ({})
     property string turned: ""                 // a window you turned to, like a camera
     // Nothing on (or the printer, which you didn't turn to): the first television shows Stremio while it is open.
     // It is a player for the desktop only while a video plays; its own pages are worth seeing too.
@@ -27,6 +28,10 @@ Rectangle {
     readonly property bool there: !!m.dest && (!pin || (!!cam && (sameApp(m, cam.app) && !browser(cam.app))) || (!!cam && !!m.title && cam.title.toLowerCase().includes(m.title.slice(0, 40).toLowerCase())))
     readonly property string title: there ? m.title + (m.artist ? "  ·  " + m.artist : "") : pin ? (cam ? cam.title : "that window is closed") : "Nothing on"
     readonly property bool printer: m.dest === "printer" && !pin
+    readonly property bool mtv: m.dest === "mtv" && !pin
+    readonly property string viewKey: set + (mtv ? "MtvView" : "View")
+    readonly property int channels: players.length + cams.length
+    readonly property bool canTurn: channels > 1 || players.some(p => p.extra)
     readonly property bool power: config[set + "On"]
     readonly property bool lit: power && (there || !!pin)
     readonly property bool picture: lit && !!film.item && film.item.showing
@@ -44,10 +49,12 @@ Rectangle {
         if (!all.length) { turned = ""; return }
         const next = all[(all.findIndex(a => a[1] === (pin || m.dest)) + 1) % all.length]
         turned = next[0] === "window" ? next[1] : ""
-        picked = next[0] === "player" ? next[1] : picked
+        if (next[0] === "player") picked = next[1] === "mtv" && mtv ? "" : next[1]      // the only channel: turning leaves it
+        config[set + "Mtv"] = picked === "mtv" && !turned
     }
-    function view(z, x, y) { config[set + "View"] = z <= 1 ? "" : [z.toFixed(3), x.toFixed(3), y.toFixed(3)].join(",") }
-    readonly property var eye: { const a = (config[set + "View"] || "").split(",").map(Number); return a.length === 3 && a[0] >= 1 && a[0] <= 8 ? a : [1, 0.5, 0.5] }
+    function view(z, x, y) { config[viewKey] = z <= 1 ? "" : [z.toFixed(3), x.toFixed(3), y.toFixed(3)].join(",") }
+    // Spotify's videos play at the top of the panel on its window's right side: look there until you choose another place
+    readonly property var eye: { const a = (config[viewKey] || "").split(",").map(Number); return a.length === 3 && a[0] >= 1 && a[0] <= 8 ? a : mtv ? [4.4, 0.888, 0.2] : [1, 0.5, 0.5] }
 
     readonly property real k: Math.max(1, Math.min(1.35, height / 270))           // a big set has big knobs
     property real roof: 0                      // room of its own for the antenna; on the bar it stands in the gap above
@@ -200,6 +207,26 @@ Rectangle {
                 sourceSize: Qt.size(3, 3)
                 smooth: false
             }
+            Column {                           // whose song: at its start and its end, and while the mouse is here
+                id: credits
+                visible: tv.mtv && tv.lit && (tubeHover.hovered || !tv.m.playing || tv.m.pos < 14 || (tv.m.length > 0 && tv.m.length - tv.m.pos < 12))
+                anchors { left: parent.left; bottom: parent.bottom; leftMargin: parent.width * 0.05; bottomMargin: parent.height * 0.09 }
+                width: parent.width * 0.72
+                readonly property real size: Math.max(9, Math.min(20, tube.height * 0.062))
+                component Credit: Text { width: credits.width; textFormat: Text.PlainText; elide: Text.ElideRight; color: "white"; style: Text.Outline; styleColor: "#c0000000"
+                                         font.pixelSize: credits.size; font.bold: true }
+                Credit { text: tv.mtv ? tv.m.artist : "" }
+                Credit { text: tv.mtv ? "“" + tv.m.title + "”" : "" }
+                Credit { text: tv.mtv ? tv.m.album : ""; visible: text !== ""; font.bold: false; font.italic: true }
+            }
+            Rectangle {                        // the channel's mark
+                visible: tv.mtv && tv.lit && parent.height > 110
+                anchors { right: parent.right; top: parent.top; margins: parent.height * 0.06 }
+                width: mark.implicitWidth + 10; height: mark.implicitHeight + 4; radius: 4; rotation: -5
+                color: "#ffd21f"; opacity: 0.85; antialiasing: true
+                Text { id: mark; anchors.centerIn: parent; text: "FORGE <b>TV</b>"; color: "#3a1250"; font.pixelSize: Math.max(9, tube.height * 0.05); font.letterSpacing: 1 }
+            }
+            HoverHandler { id: tubeHover }
             Rectangle {                        // glass
                 anchors.fill: parent
                 radius: 10
@@ -310,7 +337,7 @@ Rectangle {
         property bool tall: false
         columns: tall ? 1 : 2
         spacing: tall ? 6 : 10
-        Rotary { side: tall ? Math.max(30, Math.min(64, tv.height * 0.15)) : 34; steps: true; label: "CHANNEL"; ink: "#fbe3c8"; usable: tv.players.length + tv.cams.length > 1
+        Rotary { side: tall ? Math.max(30, Math.min(64, tv.height * 0.15)) : 34; steps: true; label: "CHANNEL"; ink: "#fbe3c8"; usable: tv.canTurn
                  readonly property var ids: tv.players.map(p => p.dest).concat(tv.cams.map(c => c.id))
                  value: ids.length > 1 ? Math.max(0, ids.indexOf(tv.pin || tv.m.dest)) / (ids.length - 1) : 0
                  tip: "Next channel: " + tv.players.length + " players, " + tv.cams.length + " windows"; onTurned: tv.turn(); onClicked: tv.turn() }
@@ -359,7 +386,7 @@ Rectangle {
             Knob { side: 22; visible: !!tv.m.next; icon: "media-skip-forward"; tip: "Next"; onClicked: tv.tell("next") }
             Column { Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter; spacing: 3      // the speaker's slats
                      Repeater { model: 4; Rectangle { width: parent.width; height: 2; radius: 1; color: Qt.darker(tv.shell, 2); opacity: 0.7 } } }
-            Knob { side: 22; usable: tv.players.length + tv.cams.length > 1; icon: "go-next"; tip: "Next channel: " + tv.players.length + " players, " + tv.cams.length + " windows"; onClicked: tv.turn() }
+            Knob { side: 22; usable: tv.canTurn; icon: "go-next"; tip: "Next channel: " + tv.players.length + " players, " + tv.cams.length + " windows"; onClicked: tv.turn() }
             Power { side: 22 }
             Front { side: 22 }
         }

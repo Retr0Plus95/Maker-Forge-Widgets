@@ -50,6 +50,16 @@ time (internet health and outages, changed SSH keys, router impersonation, Wi-Fi
 weakness checks with nmap, Nuclei and Metasploit…) and the tile shows her map, the internet's health and the worst
 findings; the 🖧 button opens her page. Without Kira (or with `MFW_STANDALONE=1`) the tile does its own looking as before.
 
+## Forge TV: your music as a channel
+
+While Spotify has a song, every television has one more channel. Turn **CHANNEL** until you see *FORGE TV*; the set remembers it.
+
+- It shows the corner of Spotify's window where music videos and moving covers play (*Now playing view*, on the right in
+  Spotify). Keep that panel open; Spotify may lie behind other windows.
+- Not framed right? **Wheel** over the picture: closer or further. **Drag**: move. **Double click**: back to that corner.
+- Paused, or with a window filling a screen: the cover instead.
+- Artist, song and album stand in the corner at the song's start and end, and while the mouse is over the picture.
+
 ## Light on the PC
 
 One small helper reads every sensor every 2 s into one file in memory and ends by itself when no widget is

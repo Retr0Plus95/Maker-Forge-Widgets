@@ -795,7 +795,7 @@ Item {
         Tv {
             roof: bar.single ? 14 : 0
             id: telly
-            players: bar.d.tv || []
+            players: (bar.d.tv || []).concat(bar.d.mtv || [])
             rest: bar.sensors.locked
             config: bar.config
             small: bar.small
@@ -814,7 +814,7 @@ Item {
             set: "tv2"
             shell: "#2f8079"
             avoid: bar.tvShows
-            players: bar.d.tv || []
+            players: (bar.d.tv || []).concat(bar.d.mtv || [])
             rest: bar.sensors.locked
             config: bar.config
             small: bar.small
@@ -831,7 +831,7 @@ Item {
             set: "tv3"
             shell: "#7a4aa8"
             avoid: bar.tvShows
-            players: bar.d.tv || []
+            players: (bar.d.tv || []).concat(bar.d.mtv || [])
             rest: bar.sensors.locked
             config: bar.config
             small: bar.small
@@ -848,7 +848,7 @@ Item {
             set: "tv4"
             shell: "#b8892e"
             avoid: bar.tvShows
-            players: bar.d.tv || []
+            players: (bar.d.tv || []).concat(bar.d.mtv || [])
             rest: bar.sensors.locked
             config: bar.config
             small: bar.small

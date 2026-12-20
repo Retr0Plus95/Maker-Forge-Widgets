@@ -578,6 +578,14 @@ class Spotify:
         return "starting Spotify"
 
 
+def mtv(m):
+    """Spotify as a television channel of its own: [it] while it has a song, else []. A set shows it only when turned to it."""
+    if not m.get("running") or not m.get("title"):
+        return []
+    return [{**m, "dest": "mtv", "app": "Spotify", "entry": "com.spotify.Client", "next": True, "previous": True,
+             "seek": m.get("length", 0) > 0, "extra": True}]
+
+
 class Tv(Spotify):
     """The other players: browsers (the tab that plays), VLC, mpv, Haruna … Each answers for itself."""
     NAME = re.compile(r"org\.mpris\.MediaPlayer2\.[\w.-]{1,120}")
@@ -606,6 +614,8 @@ class Tv(Spotify):
         return sorted((p for p in out if p["title"]), key=lambda p: not p["playing"])
 
     def do(self, dest, what="", arg=None):
+        if dest == "mtv":
+            return Spotify().do(what, arg)
         if dest == "printer":
             if what != "raise":
                 raise ValueError("the printer isn't run from here")
@@ -764,6 +774,26 @@ def station(text):
     return round(88 + (h % 200) / 10, 1)
 
 
+def alive(service, root="/run/openrc/daemons", procs="/proc"):
+    """True when a program of this service runs. Without root, rc-status can't read every pid file (chrony's folder is
+    closed to others) and calls such a service crashed while it works."""
+    want = set()
+    try:
+        for name in os.listdir(os.path.join(root, os.path.basename(service))):
+            with open(os.path.join(root, os.path.basename(service), name)) as f:
+                want |= {os.path.basename(x[5:].strip()) for x in f if x.startswith("exec=") and x[5:].strip()}
+    except OSError:
+        return False
+    for pid in filter(str.isdigit, os.listdir(procs)) if want else ():
+        try:
+            with open(os.path.join(procs, pid, "cmdline"), "rb") as f:
+                if os.path.basename(f.read(4096).split(b"\0")[0].decode("utf-8", "replace")) in want:
+                    return True
+        except OSError:
+            continue
+    return False
+
+
 def health():
     """{updates, restart, crashed}: what this system wants from you. Looks only: no network, no root."""
     out = {"updates": None, "restart": "", "crashed": []}
@@ -773,7 +803,7 @@ def health():
     if os.path.isdir("/usr/lib/modules") and not os.path.isdir(f"/usr/lib/modules/{kernel}/kernel"):
         out["restart"] = "the running kernel was replaced"
     if shutil.which("rc-status"):
-        out["crashed"] = [plain(x, 40) for x in run(["rc-status", "--nocolor", "--crashed"], 10).split() if x][:6]
+        out["crashed"] = [plain(x, 40) for x in run(["rc-status", "--nocolor", "--crashed"], 10).split() if x and not alive(x)][:6]
     return out
 
 
@@ -953,7 +983,7 @@ def serve():
             continue
         hears.update(now=music.read())
         d = r.fast()
-        write({"t": time.time(), "locked": False, **d, "heat": heat(d["temps"], d["gpu"]), "media": hears["now"], "lyrics": dict(words), "spot": dict(spot.out), "tv": tv.read() + [c for c in [printer.channel()] if c], **dict(calm), **extra})
+        write({"t": time.time(), "locked": False, **d, "heat": heat(d["temps"], d["gpu"]), "media": hears["now"], "lyrics": dict(words), "spot": dict(spot.out), "tv": tv.read() + [c for c in [printer.channel()] if c], "mtv": mtv(hears["now"]), **dict(calm), **extra})
         for _ in range(int(EVERY / 0.2)):
             if os.path.exists(flag):
                 break
