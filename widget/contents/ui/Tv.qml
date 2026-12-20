@@ -61,13 +61,13 @@ Rectangle {
     // Spotify's videos play at the top of the panel on its window's right side: look there until you choose another place
     readonly property var eye: { const a = (config[viewKey] || "").split(",").map(Number); return a.length === 3 && a[0] >= 1 && a[0] <= 8 ? a : mtv ? [4.7, 0.886, 0.265] : [1, 0.5, 0.5] }
 
-    // Is it a video? Spotify doesn't say. So the picture is looked at once a second, 16 by 9 dots: a cover stands still.
+    // The video when there is one, else waves: VideoEye.qml tells which, and a few looks in a row decide
     readonly property string show: mtv ? config[set + "MtvShow"] || "" : ""      // "": by itself; "waves" or "picture": you said
     readonly property bool sings: mtv && lit && !!m.playing && !resting && !rest && visible
     property int motion: 0
     property bool moves: false
     readonly property bool waves: sings && (show === "waves" || (show === "" && !(picture && moves)))
-    function saw(moved) { motion = Math.max(0, Math.min(8, motion + (moved ? 2 : -1))); if (motion >= 4) moves = true; else if (motion === 0) moves = false }
+    function saw(what) { motion = Math.max(0, Math.min(8, motion + (what === "video" ? 2 : what === "clip" ? -2 : -1))); if (motion >= 4) moves = true; else if (motion === 0) moves = false }
     onTitleChanged: motion = Math.min(motion, 3)      // the next song has to show a video of its own
     onPictureChanged: if (!picture) { motion = 0; moves = false }
 
@@ -155,27 +155,11 @@ Rectangle {
             radius: 10
             color: tv.lit ? "#0c1512" : "#0b0d0c"
             clip: true
-            Canvas {                           // the 16 by 9 dots, behind the picture
-                id: dots
-                width: 16; height: 9
-                property var before: null
-                property var held: null
-                property string url: ""
-                function look() {
-                    film.grabToImage(g => { held = g; url = String(g.url); loadImage(url); if (isImageLoaded(url)) requestPaint() }, Qt.size(16, 9))
-                }
-                onImageLoaded: requestPaint()
-                onPaint: {
-                    if (!url || !isImageLoaded(url)) return
-                    const c = getContext("2d")
-                    c.drawImage(url, 0, 0, 16, 9)
-                    const d = c.getImageData(0, 0, 16, 9).data, now = []
-                    for (let i = 0; i < d.length; i += 4) now.push((d[i] + d[i + 1] + d[i + 2]) / 3)
-                    if (before) tv.saw(now.reduce((s, v, i) => s + Math.abs(v - before[i]), 0) / now.length > 0.6)
-                    before = now
-                    unloadImage(url); url = ""; held = null
-                }
-                Timer { interval: 1000; repeat: true; running: tv.sings && tv.picture && tv.show === ""; onTriggered: dots.look(); onRunningChanged: dots.before = null }
+            VideoEye {                         // behind the picture: is this a video?
+                source: film.item ? film.item.picture : null
+                full: film.item ? film.item.pictureSize : Qt.size(0, 0)
+                on: tv.sings && tv.picture && tv.show === ""
+                onSaw: (what) => tv.saw(what)
             }
             Image {                            // no live picture: the player's still one
                 anchors.fill: parent
