@@ -48,7 +48,7 @@ No root needed.
 **With Kira installed** (AiKonsole v2) the tile is the quick view of Kira's *Network watch*: she does the watching all the
 time (internet health and outages, changed SSH keys, router impersonation, Wi-Fi look-alikes, uptime checks, lockdown,
 weakness checks with nmap, Nuclei and Metasploit…) and the tile shows her map, the internet's health and the worst
-findings; the 🖧 button opens her page. Without Kira (or with `MFW_STANDALONE=1`) the tile does its own looking as before.
+findings, with her safety score on top and only the three fixes worth most below; the 🖧 button opens her page. Without Kira (or with `MFW_STANDALONE=1`) the tile does its own looking as before.
 
 ## Forge TV: your music as a channel
 

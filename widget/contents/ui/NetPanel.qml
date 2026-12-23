@@ -24,9 +24,11 @@ Item {
     readonly property int fresh: now.devices.filter(d => !d.ok).length
     readonly property int worst: now.findings.reduce((m, f) => Math.max(m, f.level), 0)
     readonly property var dev: now.devices.find(d => d.key === picked) || null
-    readonly property string headline: now.why ? now.why : fresh ? fresh + (fresh === 1 ? " new device" : " new devices")
+    // Kira's safety score (her 7c.29): the number, and below only the three fixes worth most. Without her: the findings, as before
+    readonly property var score: now.score && now.score.now !== undefined ? now.score : null
+    readonly property string headline: now.why ? now.why : (score ? "safety " + score.now + " · " : "") + (fresh ? fresh + (fresh === 1 ? " new device" : " new devices")
                                        : count + " here" + (away ? " · " + away + " away" : "")
-                                         + " · " + (now.findings.length ? now.findings.length + " to look at" : "all calm")
+                                         + " · " + (now.findings.length ? now.findings.length + " to look at" : "all calm"))
     readonly property var icons: ({ router: "⌂", me: "★", phone: "▯", computer: "▭", tv: "▣", printer: "⎙", camera: "◉",
                                     console: "◈", speaker: "♪", iot: "✦", unknown: "·" })
 
@@ -224,11 +226,11 @@ Item {
             }
             Repeater {                               // security, worst first; or what the last button said
                 model: root.said ? [{ level: 1, text: root.said }]
-                       : (root.dev ? root.now.findings.filter(f => f.key === root.picked) : root.now.findings).slice(0, 3)
+                       : (root.dev ? root.now.findings.filter(f => f.key === root.picked) : root.score ? root.score.top : root.now.findings).slice(0, 3)
                 Text {
                     required property var modelData
                     Layout.fillWidth: true
-                    text: (modelData.level >= 3 ? "● " : "○ ") + modelData.text
+                    text: (modelData.level >= 3 ? "● " : "○ ") + modelData.text + (modelData.do && !root.dev ? "  → " + modelData.do : "")
                     textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: 11
                     color: modelData.level >= 3 ? "#ff8a80" : modelData.level === 2 ? "#ffb55c" : "#b8a6d6"
                 }
