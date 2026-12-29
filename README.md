@@ -70,6 +70,8 @@ remembers it. On a set that is off, the first turn switches it on.
 - The wheel and dragging, which zoom on the other channels, do nothing here: the set frames the picture.
 - Artist, song and album stand in the corner at the song's start and end, and while the mouse is over the picture.
 - Paused, or with a window filling a screen: the cover, and nothing moves.
+- **While OBS streams** no television mirrors a window, so the graphics card is free for the stream: the music channel shows its
+  waves, the others the still picture or *ON AIR*. The pictures come back within ten seconds after the stream ends.
 
 The waves are one small shader (`widget/contents/shaders/viz.frag`) at 25 pictures a second: about 1 % of a processor core a set.
 Mirroring Spotify's window costs more, about 8 % a set, because every picture has the whole desktop drawn again. So the mirror

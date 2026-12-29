@@ -10,6 +10,7 @@ Rectangle {
     id: tv
     property var players: []
     property bool rest: false
+    property bool onAir: false                 // OBS is streaming: no mirrors, the music channel has its waves
     property var config
     property int small: 11
     property string picked: config && config[set + "Mtv"] ? "mtv" : ""      // the channel you turned to; else what plays
@@ -35,7 +36,7 @@ Rectangle {
     readonly property bool power: config[set + "On"]
     readonly property bool lit: power && (there || !!pin)
     readonly property bool picture: lit && !!film.item && film.item.showing
-    readonly property bool resting: lit && !!film.item && film.item.covered     // a game or film fills a screen: no mirror
+    readonly property bool resting: lit && ((onAir && !mtv) || (!!film.item && film.item.covered))     // on air, or a game or film fills a screen: no mirror
     readonly property color silk: "#f0e6ff"
     readonly property color silkDim: "#b7a6cf"
     property bool anyTab: false
@@ -69,7 +70,7 @@ Rectangle {
     // and a looping clip is looked at for four seconds in half a minute, or when the next song starts
     property int clips: 0
     property bool nap: false
-    readonly property bool mirrors: !mtv || (show !== "waves" && !nap)
+    readonly property bool mirrors: !onAir && (!mtv || (show !== "waves" && !nap))
     onShowChanged: { nap = false; clips = 0 }
     Timer { interval: 30000; running: tv.nap; onTriggered: tv.nap = false }
     function saw(what) { if (what === "wait") return; clips = what === "clip" ? clips + 1 : 0; if (clips >= 4 && show === "") { nap = true; clips = 0 }
@@ -191,6 +192,7 @@ Rectangle {
                     item.anyTab = Qt.binding(() => tv.anyTab)
                     item.live = Qt.binding(() => tv.lit && !tv.printer && !!tv.m.playing && tv.mirrors)
                     item.pinned = Qt.binding(() => tv.pin)
+                    item.onAir = Qt.binding(() => tv.onAir)
                     item.fill = Qt.binding(() => tv.fill)
                     item.corner = Qt.binding(() => tv.mtv)
                     item.box = Qt.binding(() => videoEye.box)
@@ -234,7 +236,7 @@ Rectangle {
                 visible: !tv.waves && (!tv.lit || (!tv.picture && ((tv.pin && !tv.resting) || !tv.m.art)))
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: !tv.power ? "" : tv.printer && tv.m.progress ? "TUNING…" : tv.resting ? "RESTING" : "NO SIGNAL"
+                text: !tv.power ? "" : tv.printer && tv.m.progress ? "TUNING…" : tv.resting ? (tv.onAir ? "ON AIR" : "RESTING") : "NO SIGNAL"
                 color: "#8fe0b0"
                 font.family: "monospace"
                 font.bold: true

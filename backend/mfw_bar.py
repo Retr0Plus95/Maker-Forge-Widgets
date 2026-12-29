@@ -436,8 +436,36 @@ def volume():
     return {"pct": round(float(m[1]) * 100), "muted": "MUTED" in m[2]} if m else None
 
 
+OBS_LOGS = [os.path.expanduser(p) for p in ("~/.var/app/com.obsproject.Studio/config/obs-studio/logs", "~/.config/obs-studio/logs")]
+ON_AIR = {"log": "", "at": 0, "live": False}     # the log looked at, how far, and what its last start or stop said
+
+
+def obs_runs():
+    return bool(run(["pgrep", "-x", "-u", str(os.getuid()), "obs"]).strip())
+
+
+def on_air(dirs=None, runs=obs_runs):
+    """OBS is streaming: its own log says so (each look reads only what is new). A recording is not a stream."""
+    logs = [p for d in dirs or OBS_LOGS for p in glob.glob(os.path.join(d, "*.txt"))]
+    try:
+        log = max(logs, key=os.path.getmtime)
+        if log != ON_AIR["log"] or os.path.getsize(log) < ON_AIR["at"]:
+            ON_AIR.update(log=log, at=0, live=False)
+        with open(log, "rb") as f:
+            f.seek(ON_AIR["at"])
+            new = f.read()
+    except (OSError, ValueError):                  # no OBS here, or its log just went away
+        return False
+    new = new[:new.rfind(b"\n") + 1]                # a half-written line waits for the next look
+    ON_AIR["at"] += len(new)
+    said = re.findall(rb"==== Streaming (Start|Stop) ====", new)
+    if said:
+        ON_AIR["live"] = said[-1] == b"Start"
+    return ON_AIR["live"] and runs()               # an OBS that crashed never wrote its stop
+
+
 def slow():
-    out = {"volume": volume(), "places": places()}
+    out = {"volume": volume(), "places": places(), "onair": on_air()}
     ds = displays()
     out["screens"] = [{"id": d["id"], "label": d["label"], "pct": round(100 * d["value"] / d["max"])} for d in ds]
     out["brightness"] = round(100 * max(d["value"] / d["max"] for d in ds)) if ds else None

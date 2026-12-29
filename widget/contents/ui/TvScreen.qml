@@ -33,7 +33,8 @@ Item {
     // A window fills a screen (a game, a film): the mirror rests and the still picture stands in. A mirror is a video
     // stream through KWin and PipeWire, paid for every frame by both; with a game up it only takes from the game.
     property bool covered: false
-    readonly property bool streaming: (live || pinned !== "") && !covered
+    property bool onAir: false           // OBS streams: the graphics card is for the stream, no window is mirrored
+    readonly property bool streaming: (live || pinned !== "") && !covered && !onAir
     readonly property bool showing: streaming && window_ !== "" && request.nodeId > 0
     clip: true
 
